@@ -54,7 +54,7 @@ def init(
         raise RuntimeError("error: screen is already set")
     _screenshot_directory = screenshot_directory
     screen_size = screen_size_in
-    screen = pygame.Surface(screen_size)
+    screen = pygame.Surface(screen_size).convert((255, 65280, 16711680, 0))
     _title = title
     _window_icon = None
     if window_icon:
@@ -73,12 +73,12 @@ def init(
         screen_size[0] * _upscale_max,
         screen_size[1] * _upscale_max,
     )
-    _windowed_flags = 0
-    _fullscreen_flags = 0
+    _windowed_flags = pygame.DOUBLEBUF | pygame.OPENGL
+    _fullscreen_flags = pygame.DOUBLEBUF | pygame.OPENGL
     if pygame.display.mode_ok(_monitor_res, pygame.FULLSCREEN):
-        _fullscreen_flags = pygame.FULLSCREEN
+        _fullscreen_flags |= pygame.FULLSCREEN
     elif pygame.display.mode_ok(_monitor_res, pygame.NOFRAME):
-        _fullscreen_flags = pygame.NOFRAME
+        _fullscreen_flags |= pygame.NOFRAME
     _fullscreen_offset = None
     _full_screen = None
     is_fullscreen = config.get(config.FULLSCREEN)
