@@ -12,6 +12,7 @@ from .modebase import ModeBase
 
 _screenshot_directory: str
 _context: moderngl.Context | None = None
+_vao: moderngl.VertexArray | None = None
 screen_size: tuple[int, int]
 _title: str
 _window_icon: pygame.Surface | None
@@ -68,6 +69,7 @@ def init(
 ):
     global _screenshot_directory
     global _context
+    global _vao
     global screen_size
     global _title
     global _window_icon
@@ -86,11 +88,21 @@ def init(
         raise RuntimeError("error: screen is already set")
     _screenshot_directory = screenshot_directory
     _context = moderngl.create_context()
+    vbo = _context.buffer(struct.pack('8f', *world_coordinates))
+    uvmap = _context.buffer(struct.pack('8f', *texture_coordinates))
+    ibo = _context.buffer(struct.pack('6I', *render_indices))
+    vao_content = [
+        (vbo, '2f', 'vert'),
+        (uvmap, '2f', 'in_text')
+    ]
+    _vao = _context.vertex_array(prog, vao_content, ibo)
     screen_size = screen_size_in
     screen = pygame.Surface(screen_size).convert((255, 65280, 16711680, 0))
     _screen_texture = _context.texture(
         VIRTUAL_RES, 3,
         pygame.image.tostring(screen, "RGB", 1))
+    _screen_texture.repeat_x = False
+    _screen_texture.repeat_y = False
     _title = title
     _window_icon = None
     if window_icon:
