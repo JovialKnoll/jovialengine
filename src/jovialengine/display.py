@@ -11,8 +11,6 @@ from .modebase import ModeBase
 
 
 _screenshot_directory: str
-_context: moderngl.Context | None = None
-_vao: moderngl.VertexArray | None = None
 screen_size: tuple[int, int]
 _title: str
 _window_icon: pygame.Surface | None
@@ -25,7 +23,6 @@ is_fullscreen: bool
 upscale: int
 _disp_res: tuple[int, int]
 screen: pygame.Surface | None = None
-_screen_texture: moderngl.Texture | None = None
 _fullscreen_offset: tuple[int, int] | None
 _full_screen: pygame.Surface | None
 _disp_screen: pygame.Surface
@@ -58,6 +55,9 @@ world_coordinates = [-1, -1,  1, -1,
                      -1,  1,  1,  1]
 render_indices = [0, 1, 2,
                   1, 2, 3]
+_context: moderngl.Context | None = None
+_vao: moderngl.VertexArray | None = None
+_screen_texture: moderngl.Texture | None = None
 
 def init(
     screenshot_directory: str,
@@ -67,8 +67,6 @@ def init(
     mouse_visible: bool
 ):
     global _screenshot_directory
-    global _context
-    global _vao
     global screen_size
     global _title
     global _window_icon
@@ -76,33 +74,20 @@ def init(
     global is_fullscreen
     global upscale
     global screen
-    global _screen_texture
     global _fullscreen_offset
     global _full_screen
     global _monitor_res
     global _upscale_max
     global _windowed_flags
     global _fullscreen_flags
+    global _context
+    global _vao
+    global _screen_texture
     if screen:
         raise RuntimeError("error: screen is already set")
     _screenshot_directory = screenshot_directory
-    _context = moderngl.create_context()
-    program = _context.program(vertex_shader=vertex_shader, fragment_shader=fragment_shader)
-    vbo = _context.buffer(struct.pack('8f', *world_coordinates))
-    uvmap = _context.buffer(struct.pack('8f', *texture_coordinates))
-    ibo = _context.buffer(struct.pack('6I', *render_indices))
-    vao_content = [
-        (vbo, '2f', 'vert'),
-        (uvmap, '2f', 'in_text')
-    ]
-    _vao = _context.vertex_array(program, vao_content, ibo)
     screen_size = screen_size_in
     screen = pygame.Surface(screen_size).convert((255, 65280, 16711680, 0))
-    _screen_texture = _context.texture(
-        VIRTUAL_RES, 3,
-        pygame.image.tostring(screen, "RGB", 1))
-    _screen_texture.repeat_x = False
-    _screen_texture.repeat_y = False
     _title = title
     _window_icon = None
     if window_icon:
@@ -135,6 +120,21 @@ def init(
     if target_scale == 0:
         target_scale = math.ceil(_upscale_max / 2)
     set_scale(target_scale)
+    _context = moderngl.create_context()
+    program = _context.program(vertex_shader=vertex_shader, fragment_shader=fragment_shader)
+    vbo = _context.buffer(struct.pack('8f', *world_coordinates))
+    uvmap = _context.buffer(struct.pack('8f', *texture_coordinates))
+    ibo = _context.buffer(struct.pack('6I', *render_indices))
+    vao_content = [
+        (vbo, '2f', 'vert'),
+        (uvmap, '2f', 'in_text')
+    ]
+    _vao = _context.vertex_array(program, vao_content, ibo)
+    _screen_texture = _context.texture(
+        screen_size, 3,
+        pygame.image.tostring(screen, "RGB", 1))
+    _screen_texture.repeat_x = False
+    _screen_texture.repeat_y = False
 
 
 def set_scale(new_scale: int):
