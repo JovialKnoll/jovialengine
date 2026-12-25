@@ -34,6 +34,28 @@ world_coordinates = [-1, -1,  1, -1,
                      -1,  1,  1,  1]
 render_indices = [0, 1, 2,
                   1, 2, 3]
+prog = ctx.program(
+    vertex_shader='''
+#version 300 es
+in vec2 vert;
+in vec2 in_text;
+out vec2 v_text;
+void main() {
+   gl_Position = vec4(vert, 0.0, 1.0);
+   v_text = in_text;
+}
+''',
+    fragment_shader='''
+#version 300 es
+precision mediump float;
+uniform sampler2D Texture;
+in vec2 v_text;
+
+out vec3 f_color;
+void main() {
+  f_color = texture(Texture,v_text).rgb;
+}
+''')
 
 def init(
     screenshot_directory: str,
