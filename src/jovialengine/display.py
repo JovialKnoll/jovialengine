@@ -226,9 +226,14 @@ def _set_mode(size: tuple[int, int], flags: int):
 
 def scale_draw():
     """Scale screen onto display surface, then flip the display."""
-    pygame.transform.scale(screen, _disp_res, _disp_screen)
-    if is_fullscreen:
-        _full_screen.blit(_disp_screen, _fullscreen_offset)
+    #pygame.transform.scale(screen, _disp_res, _disp_screen)
+    #if is_fullscreen:
+    #    _full_screen.blit(_disp_screen, _fullscreen_offset)
+    texture_data = screen.get_view('1')
+    _screen_texture.write(texture_data)
+    _context.clear(14/255, 40/255, 66/255)
+    _screen_texture.use()
+    _vao.render()
     pygame.display.flip()
 
 
