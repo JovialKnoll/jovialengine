@@ -1,7 +1,9 @@
 import os
 import math
+import struct
 
 import pygame
+import moderngl
 
 from . import config
 from . import utility
@@ -26,6 +28,36 @@ _full_screen: pygame.Surface | None
 _disp_screen: pygame.Surface
 max_framerate: int = 0
 
+vertex_shader='''
+#version 300 es
+in vec2 vert;
+in vec2 in_text;
+out vec2 v_text;
+void main() {
+   gl_Position = vec4(vert, 0.0, 1.0);
+   v_text = in_text;
+}
+'''
+fragment_shader='''
+#version 300 es
+precision mediump float;
+uniform sampler2D Texture;
+in vec2 v_text;
+
+out vec3 f_color;
+void main() {
+  f_color = texture(Texture,v_text).rgb;
+}
+'''
+texture_coordinates = [0, 1,  1, 1,
+                       0, 0,  1, 0]
+world_coordinates = [-1, -1,  1, -1,
+                     -1,  1,  1,  1]
+render_indices = [0, 1, 2,
+                  1, 2, 3]
+_context: moderngl.Context | None = None
+_vao: moderngl.VertexArray | None = None
+_screen_texture: moderngl.Texture | None = None
 
 def init(
     screenshot_directory: str,
@@ -48,11 +80,14 @@ def init(
     global _upscale_max
     global _windowed_flags
     global _fullscreen_flags
+    global _context
+    global _vao
+    global _screen_texture
     if screen:
         raise RuntimeError("error: screen is already set")
     _screenshot_directory = screenshot_directory
     screen_size = screen_size_in
-    screen = pygame.Surface(screen_size)
+    screen = pygame.Surface(screen_size).convert((255, 65280, 16711680, 0))
     _title = title
     _window_icon = None
     if window_icon:
@@ -71,12 +106,12 @@ def init(
         screen_size[0] * _upscale_max,
         screen_size[1] * _upscale_max,
     )
-    _windowed_flags = 0
-    _fullscreen_flags = 0
+    _windowed_flags = pygame.DOUBLEBUF | pygame.OPENGL
+    _fullscreen_flags = pygame.DOUBLEBUF | pygame.OPENGL
     if pygame.display.mode_ok(_monitor_res, pygame.FULLSCREEN):
-        _fullscreen_flags = pygame.FULLSCREEN
+        _fullscreen_flags |= pygame.FULLSCREEN
     elif pygame.display.mode_ok(_monitor_res, pygame.NOFRAME):
-        _fullscreen_flags = pygame.NOFRAME
+        _fullscreen_flags |= pygame.NOFRAME
     _fullscreen_offset = None
     _full_screen = None
     is_fullscreen = config.get(config.FULLSCREEN)
@@ -85,6 +120,21 @@ def init(
     if target_scale == 0:
         target_scale = math.ceil(_upscale_max / 2)
     set_scale(target_scale)
+    _context = moderngl.create_context()
+    program = _context.program(vertex_shader=vertex_shader, fragment_shader=fragment_shader)
+    vbo = _context.buffer(struct.pack('8f', *world_coordinates))
+    uvmap = _context.buffer(struct.pack('8f', *texture_coordinates))
+    ibo = _context.buffer(struct.pack('6I', *render_indices))
+    vao_content = [
+        (vbo, '2f', 'vert'),
+        (uvmap, '2f', 'in_text')
+    ]
+    _vao = _context.vertex_array(program, vao_content, ibo)
+    _screen_texture = _context.texture(
+        screen_size, 3,
+        pygame.image.tostring(screen, "RGB", 1))
+    _screen_texture.repeat_x = False
+    _screen_texture.repeat_y = False
 
 
 def set_scale(new_scale: int):
@@ -176,9 +226,14 @@ def _set_mode(size: tuple[int, int], flags: int):
 
 def scale_draw():
     """Scale screen onto display surface, then flip the display."""
-    pygame.transform.scale(screen, _disp_res, _disp_screen)
-    if is_fullscreen:
-        _full_screen.blit(_disp_screen, _fullscreen_offset)
+    #pygame.transform.scale(screen, _disp_res, _disp_screen)
+    #if is_fullscreen:
+    #    _full_screen.blit(_disp_screen, _fullscreen_offset)
+    texture_data = screen.get_view('1')
+    _screen_texture.write(texture_data)
+    _context.clear(14/255, 40/255, 66/255)
+    _screen_texture.use()
+    _vao.render()
     pygame.display.flip()
 
 
