@@ -31,14 +31,7 @@ _full_screen: pygame.Surface | None
 _disp_screen: pygame.Surface
 max_framerate: int = 0
 
-texture_coordinates = [0, 1,  1, 1,
-                       0, 0,  1, 0]
-world_coordinates = [-1, -1,  1, -1,
-                     -1,  1,  1,  1]
-render_indices = [0, 1, 2,
-                  1, 2, 3]
-prog = ctx.program(
-    vertex_shader='''
+vertex_shader='''
 #version 300 es
 in vec2 vert;
 in vec2 in_text;
@@ -47,8 +40,8 @@ void main() {
    gl_Position = vec4(vert, 0.0, 1.0);
    v_text = in_text;
 }
-''',
-    fragment_shader='''
+'''
+fragment_shader='''
 #version 300 es
 precision mediump float;
 uniform sampler2D Texture;
@@ -58,7 +51,13 @@ out vec3 f_color;
 void main() {
   f_color = texture(Texture,v_text).rgb;
 }
-''')
+'''
+texture_coordinates = [0, 1,  1, 1,
+                       0, 0,  1, 0]
+world_coordinates = [-1, -1,  1, -1,
+                     -1,  1,  1,  1]
+render_indices = [0, 1, 2,
+                  1, 2, 3]
 
 def init(
     screenshot_directory: str,
@@ -88,6 +87,7 @@ def init(
         raise RuntimeError("error: screen is already set")
     _screenshot_directory = screenshot_directory
     _context = moderngl.create_context()
+    program = _context.program(vertex_shader=vertex_shader, fragment_shader=fragment_shader)
     vbo = _context.buffer(struct.pack('8f', *world_coordinates))
     uvmap = _context.buffer(struct.pack('8f', *texture_coordinates))
     ibo = _context.buffer(struct.pack('6I', *render_indices))
@@ -95,7 +95,7 @@ def init(
         (vbo, '2f', 'vert'),
         (uvmap, '2f', 'in_text')
     ]
-    _vao = _context.vertex_array(prog, vao_content, ibo)
+    _vao = _context.vertex_array(program, vao_content, ibo)
     screen_size = screen_size_in
     screen = pygame.Surface(screen_size).convert((255, 65280, 16711680, 0))
     _screen_texture = _context.texture(
