@@ -28,6 +28,12 @@ _full_screen: pygame.Surface | None
 _disp_screen: pygame.Surface
 max_framerate: int = 0
 
+texture_coordinates = [0, 1,  1, 1,
+                       0, 0,  1, 0]
+world_coordinates = [-1, -1,  1, -1,
+                     -1,  1,  1,  1]
+render_indices = [0, 1, 2,
+                  1, 2, 3]
 
 def init(
     screenshot_directory: str,
@@ -86,6 +92,7 @@ def init(
     target_scale = config.get(config.SCREEN_SCALE)
     if target_scale == 0:
         target_scale = math.ceil(_upscale_max / 2)
+    moderngl.create_context()
     set_scale(target_scale)
 
 
